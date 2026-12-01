@@ -1,43 +1,77 @@
+
 import sys
+import uuid
 from pathlib import Path
+
+import streamlit as st
+
+
+# --------------------------------------------------
+# CHEMINS DU PROJET
+# --------------------------------------------------
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
-from pathlib import Path
 
-import streamlit as st
+PROJECT_ROOT = ROOT_DIR
+
+AUDIO_INPUT_PATH = (
+    PROJECT_ROOT / "data" / "samples" / "streamlit_recorded.wav"
+)
+
+AUDIO_OUTPUT_DIR = PROJECT_ROOT / "data" / "output"
+
+
+# --------------------------------------------------
+# IMPORTS DU PROJET
+# --------------------------------------------------
 
 from app.assistant import process_text
 from app.speech.speech_to_text import transcribe_audio
 from app.speech.text_to_speech import text_to_speech
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-AUDIO_INPUT_PATH = PROJECT_ROOT / "data" / "samples" / "streamlit_recorded.wav"
-AUDIO_OUTPUT_PATH = PROJECT_ROOT / "data" / "output" / "response.wav"
-
+# --------------------------------------------------
+# CONFIGURATION STREAMLIT
+# --------------------------------------------------
 
 st.set_page_config(
-    page_title="Assistant vocal - Service client",
+    page_title="Azure AI Voice Assistant",
     page_icon="🎙️",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-st.title("🎙️ Assistant vocal - Service client")
 
-st.markdown(
-    """
-    Bienvenue sur votre assistant intelligent !
+# --------------------------------------------------
+# CHARGEMENT DU CSS
+# --------------------------------------------------
 
-    Posez vos questions concernant les produits,
-    les commandes, les tarifs et les remboursements.
-    """
-)
+def load_css():
+    css_path = Path(__file__).parent / "styles" / "style.css"
 
-# Initialisation de la session
+    if not css_path.exists():
+        st.warning("Le fichier style.css est introuvable.")
+        return
+
+    with open(css_path, "r", encoding="utf-8") as file:
+        css = file.read()
+
+    st.markdown(
+        f"<style>{css}</style>",
+        unsafe_allow_html=True
+    )
+
+
+load_css()
+
+
+# --------------------------------------------------
+# INITIALISATION DE LA SESSION
+# --------------------------------------------------
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -48,31 +82,286 @@ if "audio_widget_version" not in st.session_state:
     st.session_state.audio_widget_version = 0
 
 
-# Affichage de la conversation
-st.subheader("💬 Conversation")
+# --------------------------------------------------
+# TRAITEMENT D'UN MESSAGE
+# --------------------------------------------------
 
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
+def process_user_message(user_message, generate_audio=False):
+    """
+    Envoie une question à l'assistant et enregistre
+    la question ainsi que la réponse dans la session.
+    """
 
-        if message.get("sources"):
-            with st.expander("📚 Documents utilisés"):
-                for source in message["sources"]:
-                    st.write(source)
+    if not user_message or not user_message.strip():
+        return
 
-        if message.get("audio_path"):
-            audio_file = Path(message["audio_path"])
+    # Enregistrement de la question utilisateur
+    st.session_state.messages.append({
+        "role": "user",
+        "content": user_message
+    })
 
-            if audio_file.exists():
-                st.audio(str(audio_file))
+    try:
+        with st.spinner("🤖 Votre assistant prépare sa réponse..."):
+
+            result = process_text(
+                user_message,
+                st.session_state.conversation_history
+            )
+
+        answer = result.get("answer", "")
+        sources = result.get("sources", [])
+        intents = result.get("intents", [])
+
+        if not answer:
+            raise ValueError(
+                "L'assistant n'a retourné aucune réponse."
+            )
+
+        # Génération audio facultative
+        audio_path = None
+
+        if generate_audio:
+            try:
+                AUDIO_OUTPUT_DIR.mkdir(
+                    parents=True,
+                    exist_ok=True
+                )
+
+                filename = f"response_{uuid.uuid4().hex[:8]}.wav"
+                output_path = AUDIO_OUTPUT_DIR / filename
+
+                text_to_speech(
+                    answer,
+                    str(output_path)
+                )
+
+                if output_path.exists():
+                    audio_path = str(output_path)
+
+            except Exception as tts_error:
+                st.warning(
+                    "La réponse écrite est disponible, "
+                    f"mais la génération audio a échoué : {tts_error}"
+                )
+
+        # Enregistrement de la réponse de l'assistant
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer,
+            "sources": sources,
+            "intents": intents,
+            "audio_path": audio_path
+        })
+
+        return True
+
+    except Exception as error:
+        st.error(f"Une erreur est survenue : {error}")
+        return False
 
 
 # --------------------------------------------------
-# 1. INTERACTION VOCALE
+# SIDEBAR
 # --------------------------------------------------
 
-st.divider()
-st.subheader("🎙️ Parler avec l'assistant")
+with st.sidebar:
+
+    st.markdown("""
+    <div class="sidebar-brand">
+        <div class="sidebar-logo">🎙️</div>
+        <div>
+            <h2>Azure AI</h2>
+            <p>VOICE ASSISTANT</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    st.markdown("### 💬 Votre assistant")
+
+    st.markdown(
+        "Votre assistant intelligent dédié au service client. "
+        "Obtenez rapidement des informations sur les produits, "
+        "les tarifs et les services de l'entreprise."
+    )
+
+    st.markdown("---")
+
+    st.markdown("### ⚡ Fonctionnalités")
+
+    st.markdown("""
+    <div class="sidebar-feature">🎙️ Reconnaissance vocale</div>
+    <div class="sidebar-feature">🧠 Analyse du langage naturel</div>
+    <div class="sidebar-feature">🔎 Recherche documentaire RAG</div>
+    <div class="sidebar-feature">🤖 Génération intelligente</div>
+    <div class="sidebar-feature">🔊 Synthèse vocale</div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    st.markdown("### 📊 Votre activité")
+
+    st.metric(
+        "Messages échangés",
+        len(st.session_state.messages)
+    )
+
+    if st.button(
+        "＋ Nouvelle conversation",
+        use_container_width=True
+    ):
+        st.session_state.messages = []
+        st.session_state.conversation_history = []
+        st.session_state.audio_widget_version += 1
+        st.rerun()
+
+    st.markdown("---")
+
+    st.markdown("""
+    <div class="sidebar-footer">
+        Développé avec<br>
+        <strong>Python & Azure AI</strong>
+        <br><br>
+        <span>Projet personnel</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# BANNIÈRE D'ACCUEIL
+# --------------------------------------------------
+
+st.markdown("""
+<div class="hero">
+    <div class="hero-content">
+        <div class="hero-label">VOTRE ASSISTANT INTELLIGENT</div>
+        <h1>Bonjour ! Comment puis-je vous aider ?</h1>
+        <p>
+            Posez vos questions concernant les produits, les tarifs,
+            les commandes et les remboursements.
+            Notre assistant est là pour vous répondre.
+        </p>
+        <div class="hero-status">
+            <span class="status-dot"></span>
+            Assistant disponible
+        </div>
+    </div>
+    <div class="hero-icon">🤖</div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# SUGGESTIONS DE QUESTIONS
+# --------------------------------------------------
+
+if not st.session_state.messages:
+
+    st.markdown("## Que souhaitez-vous savoir ?")
+
+    st.markdown(
+        '<p class="section-description">'
+        'Choisissez un sujet pour commencer votre conversation.'
+        '</p>',
+        unsafe_allow_html=True
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.markdown("""
+        <div class="suggestion-card">
+            <div class="suggestion-icon">💰</div>
+            <h3>Tarifs et offres</h3>
+            <p>Découvrez les prix et les différentes formules.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "Découvrir les tarifs →",
+            key="suggestion_tarifs",
+            use_container_width=True
+        ):
+            process_user_message(
+                "Quels sont vos tarifs et vos différentes offres ?"
+            )
+
+        st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
+
+        st.markdown("""
+        <div class="suggestion-card">
+            <div class="suggestion-icon">🚚</div>
+            <h3>Livraison</h3>
+            <p>Renseignez-vous sur les délais et le suivi.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "Informations livraison →",
+            key="suggestion_livraison",
+            use_container_width=True
+        ):
+            process_user_message(
+                "Quels sont les délais de livraison ?"
+            )
+
+    with col2:
+
+        st.markdown("""
+        <div class="suggestion-card">
+            <div class="suggestion-icon">📦</div>
+            <h3>Produits et services</h3>
+            <p>Découvrez les produits et services proposés.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "Voir les produits →",
+            key="suggestion_produits",
+            use_container_width=True
+        ):
+            process_user_message(
+                "Quels sont les produits et services proposés ?"
+            )
+
+        st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
+
+        st.markdown("""
+        <div class="suggestion-card">
+            <div class="suggestion-icon">💳</div>
+            <h3>Remboursements</h3>
+            <p>Consultez les conditions et les démarches.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "En savoir plus →",
+            key="suggestion_remboursement",
+            use_container_width=True
+        ):
+            process_user_message(
+                "Quelles sont les conditions de remboursement ?"
+            )
+
+
+# --------------------------------------------------
+# INTERACTION VOCALE
+# --------------------------------------------------
+
+st.markdown("---")
+
+st.markdown("## 🎙️ Parler avec l'assistant")
+
+st.markdown(
+    '<p class="section-description">'
+    'Enregistrez votre question. Votre assistant la transcrira '
+    'et vous répondra vocalement.'
+    '</p>',
+    unsafe_allow_html=True
+)
 
 audio_key = f"audio_input_{st.session_state.audio_widget_version}"
 
@@ -82,110 +371,121 @@ audio_value = st.audio_input(
 )
 
 if st.button(
-    "Traiter l'enregistrement",
-    disabled=audio_value is None
+    "🎙️ Envoyer ma demande vocale",
+    disabled=audio_value is None,
+    use_container_width=True
 ):
 
     try:
-        AUDIO_INPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-        AUDIO_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        AUDIO_INPUT_PATH.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
 
         # Sauvegarde de l'enregistrement
-        AUDIO_INPUT_PATH.write_bytes(audio_value.getvalue())
+        AUDIO_INPUT_PATH.write_bytes(
+            audio_value.getvalue()
+        )
 
-        with st.spinner("Transcription de votre demande..."):
+        with st.spinner("🎧 Transcription de votre demande..."):
 
-            # 2. Speech-to-Text
-            transcription = transcribe_audio(str(AUDIO_INPUT_PATH))
+            transcription = transcribe_audio(
+                str(AUDIO_INPUT_PATH)
+            )
 
         if not transcription or not transcription.strip():
-            st.warning("Aucune parole détectée. Réessayez.")
+            st.warning(
+                "Aucune parole détectée. Réessayez."
+            )
 
         else:
-            st.session_state.messages.append({
-                "role": "user",
-                "content": transcription
-            })
+            process_user_message(
+                transcription,
+                generate_audio=True
+            )
 
-            with st.spinner("L'assistant prépare sa réponse..."):
-
-                # 3. Traitement par le pipeline Azure AI
-                result = process_text(
-                    transcription,
-                    st.session_state.conversation_history
-                )
-                st.write("Intentions détectées :", result["intents"])
-
-            answer = result["answer"]
-            sources = result["sources"]
-
-            # 4. Text-to-Speech
-            audio_path = None
-
-            try:
-                text_to_speech(
-                    answer,
-                    str(AUDIO_OUTPUT_PATH)
-                )
-
-                if AUDIO_OUTPUT_PATH.exists():
-                    audio_path = str(AUDIO_OUTPUT_PATH)
-
-            except Exception as tts_error:
-                st.warning(
-                    f"La réponse audio n'a pas pu être générée : {tts_error}"
-                )
-
-            # Sauvegarde de la réponse
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": answer,
-                "sources": sources,
-                "audio_path": audio_path
-            })
-
-        # Réinitialisation du composant audio
+        # Préparation d'un nouvel enregistrement
         st.session_state.audio_widget_version += 1
-        st.rerun()
 
     except Exception as error:
-        st.error(f"Une erreur est survenue : {error}")
+        st.error(
+            f"Une erreur est survenue lors du traitement audio : {error}"
+        )
 
 
 # --------------------------------------------------
-# 2. INTERACTION ÉCRITE
+# AFFICHAGE DE LA CONVERSATION
+# IMPORTANT : ce bloc est après les traitements
 # --------------------------------------------------
 
-st.divider()
-st.subheader("⌨️ Écrire à l'assistant")
+st.markdown("---")
+st.markdown("## 💬 Votre conversation")
 
-user_message = st.chat_input("Écrivez votre demande ici...")
+if not st.session_state.messages:
+
+    st.markdown("""
+    <div class="empty-chat">
+        <div class="empty-chat-icon">💬</div>
+        <h3>Votre conversation commence ici</h3>
+        <p>
+            Écrivez une question ou utilisez le microphone
+            pour discuter avec votre assistant.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+else:
+
+    for message in st.session_state.messages:
+
+        avatar = (
+            "🧑"
+            if message["role"] == "user"
+            else "🤖"
+        )
+
+        with st.chat_message(
+            message["role"],
+            avatar=avatar
+        ):
+
+            st.markdown(message["content"])
+
+            # Intentions détectées
+            if message.get("intents"):
+
+                with st.expander("🧠 Intentions détectées"):
+                    st.write(message["intents"])
+
+            # Documents récupérés par le RAG
+            if message.get("sources"):
+
+                with st.expander("📚 Documents utilisés"):
+
+                    for source in message["sources"]:
+                        st.write(source)
+
+            # Réponse audio
+            if message.get("audio_path"):
+
+                audio_file = Path(message["audio_path"])
+
+                if audio_file.exists():
+                    st.audio(str(audio_file))
+
+
+# --------------------------------------------------
+# INTERACTION ÉCRITE
+# À conserver à la fin de la page
+# --------------------------------------------------
+
+user_message = st.chat_input(
+    "Écrivez votre question ici..."
+)
 
 if user_message:
 
-    st.session_state.messages.append({
-        "role": "user",
-        "content": user_message
-    })
+    process_user_message(user_message)
 
-    with st.spinner("L'assistant réfléchit..."):
-
-        try:
-            result = process_text(
-                user_message,
-                st.session_state.conversation_history
-            )
-
-            answer = result["answer"]
-            sources = result["sources"]
-
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": answer,
-                "sources": sources
-            })
-
-            st.rerun()
-
-        except Exception as error:
-            st.error(f"Une erreur est survenue : {error}")
+    # Relance l'interface pour afficher la nouvelle réponse
+    st.rerun()

@@ -1,0 +1,366 @@
+
+/* =========================================
+   1. CONFIGURATION GÉNÉRALE
+========================================= */
+
+.stApp {
+    background: #F4F7FC;
+    color: #17243D;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: #F4F7FC;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.block-container {
+    max-width: 1180px;
+    padding-top: 2rem;
+    padding-bottom: 5rem;
+}
+
+/* Typographie */
+
+h1, h2, h3, h4 {
+    color: #17243D !important;
+    font-weight: 700;
+}
+
+p {
+    color: #526179;
+}
+
+.section-description {
+    color: #718096 !important;
+    font-size: 15px;
+    margin-top: -10px;
+    margin-bottom: 22px;
+}
+
+/* =========================================
+   2. SIDEBAR
+========================================= */
+
+[data-testid="stSidebar"] {
+    background: #101D36;
+    border-right: 1px solid #20304C;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] [data-testid="stMetricValue"] {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] {
+    color: #B8C6DC;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 18px 0 25px 0;
+}
+
+.sidebar-logo {
+    background: #1D70B7;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+}
+
+.sidebar-brand h2 {
+    color: #FFFFFF !important;
+    margin: 0;
+    font-size: 23px;
+}
+
+.sidebar-brand p {
+    color: #8EA7CA !important;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.sidebar-feature {
+    color: #D7E3F5;
+    font-size: 14px;
+    padding: 9px 5px;
+}
+
+.sidebar-footer {
+    color: #B8C6DC;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.sidebar-footer strong {
+    color: #FFFFFF;
+}
+
+.sidebar-footer span {
+    color: #8EA7CA;
+}
+
+/* =========================================
+   3. BANNIÈRE D'ACCUEIL
+========================================= */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(120deg, #102A56, #1769AA);
+    padding: 38px;
+    border-radius: 22px;
+    margin-bottom: 35px;
+    min-height: 230px;
+    box-shadow: 0 12px 30px rgba(23, 105, 170, 0.13);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+}
+
+.hero-label {
+    color: #B9D9FF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+}
+
+.hero h1 {
+    color: #FFFFFF !important;
+    font-size: 31px;
+    line-height: 1.3;
+    margin-bottom: 12px;
+}
+
+.hero p {
+    color: #DFEAFA !important;
+    font-size: 15px;
+    line-height: 1.7;
+    max-width: 700px;
+}
+
+.hero-icon {
+    font-size: 85px;
+    opacity: 0.9;
+    margin-left: 20px;
+}
+
+.hero-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 12px;
+    background: rgba(255,255,255,0.13);
+    color: #FFFFFF;
+    padding: 8px 13px;
+    border-radius: 30px;
+    font-size: 12px;
+}
+
+.status-dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    background: #4ADE80;
+}
+
+/* =========================================
+   4. CARTES DE SUGGESTIONS
+========================================= */
+
+.suggestion-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EAF3;
+    border-radius: 17px;
+    padding: 23px;
+    min-height: 145px;
+    box-shadow: 0 4px 15px rgba(20, 33, 61, 0.035);
+    transition: all 0.2s ease;
+}
+
+.suggestion-card:hover {
+    border-color: #9BC9F2;
+    box-shadow: 0 8px 22px rgba(23, 105, 170, 0.08);
+}
+
+.suggestion-icon {
+    font-size: 27px;
+    margin-bottom: 12px;
+}
+
+.suggestion-card h3 {
+    color: #17243D !important;
+    font-size: 17px;
+    margin-bottom: 7px;
+}
+
+.suggestion-card p {
+    color: #718096 !important;
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.card-space {
+    height: 22px;
+}
+
+/* Boutons */
+
+.stButton > button {
+    background: #FFFFFF;
+    color: #1769AA !important;
+    border: 1px solid #DCE7F3;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover {
+    background: #1769AA;
+    color: #FFFFFF !important;
+    border-color: #1769AA;
+}
+
+.stButton > button:disabled {
+    background: #E8EDF4;
+    color: #94A3B8 !important;
+    border-color: #E8EDF4;
+}
+
+/* =========================================
+   5. CONVERSATION
+========================================= */
+
+[data-testid="stChatMessage"] {
+    background: #FFFFFF;
+    border: 1px solid #E5EAF3;
+    border-radius: 16px;
+    padding: 17px;
+    margin-bottom: 14px;
+    box-shadow: 0 3px 12px rgba(20, 33, 61, 0.025);
+}
+
+[data-testid="stChatMessage"] p {
+    color: #334155;
+    line-height: 1.7;
+}
+
+.empty-chat {
+    background: #FFFFFF;
+    border: 1px dashed #CBD8E8;
+    border-radius: 18px;
+    text-align: center;
+    padding: 38px 20px;
+    margin: 15px 0 25px 0;
+}
+
+.empty-chat-icon {
+    font-size: 40px;
+    margin-bottom: 10px;
+}
+
+.empty-chat h3 {
+    color: #17243D !important;
+    font-size: 19px;
+}
+
+.empty-chat p {
+    color: #718096 !important;
+    font-size: 14px;
+}
+
+/* =========================================
+   6. ENREGISTREMENT AUDIO
+========================================= */
+
+[data-testid="stAudioInput"] {
+    background: #FFFFFF;
+    border: 1px solid #DCE7F3;
+    border-radius: 15px;
+    padding: 15px;
+}
+
+[data-testid="stAudioInput"] label {
+    color: #334155;
+}
+
+/* =========================================
+   7. ZONE DE SAISIE
+========================================= */
+
+[data-testid="stChatInput"] {
+    background: #FFFFFF;
+    border: 1px solid #DCE7F3;
+    border-radius: 15px;
+}
+
+[data-testid="stChatInput"] textarea {
+    color: #17243D !important;
+    background: #FFFFFF !important;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #94A3B8 !important;
+}
+
+/* =========================================
+   8. SOURCES ET AUTRES COMPOSANTS
+========================================= */
+
+[data-testid="stExpander"] {
+    background: #FFFFFF;
+    border: 1px solid #E5EAF3;
+    border-radius: 12px;
+}
+
+hr {
+    border-color: #E5EAF3;
+}
+
+/* =========================================
+   9. RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+
+    .hero {
+        padding: 25px;
+        min-height: auto;
+    }
+
+    .hero h1 {
+        font-size: 24px;
+    }
+
+    .hero-icon {
+        font-size: 45px;
+    }
+
+    .block-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .suggestion-card {
+        min-height: 130px;
+    }
+}
