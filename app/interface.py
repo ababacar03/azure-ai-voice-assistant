@@ -44,6 +44,31 @@ st.set_page_config(
 )
 
 
+
+# --------------------------------------------------
+# TRADUCTIONS DE L'INTERFACE
+# --------------------------------------------------
+TRANSLATIONS = {
+ "fr": {
+  "assistant":"💬 Votre assistant","language":"🌍 Langue de conversation","choose":"Choisissez votre langue :","description":"Votre assistant intelligent dédié au service client. Obtenez rapidement des informations sur les produits, les tarifs et les services de l'entreprise.",
+  "features":"⚡ Fonctionnalités","voice_feature":"🎙️ Reconnaissance vocale","nlp":"🧠 Analyse du langage naturel","rag":"🔎 Recherche documentaire RAG","generation":"🤖 Génération intelligente","tts":"🔊 Synthèse vocale","activity":"📊 Votre activité","count":"Messages échangés","new":"＋ Nouvelle conversation","footer":"Projet personnel","developed":"Développé avec",
+  "hero_label":"VOTRE ASSISTANT INTELLIGENT","hero_title":"Bonjour ! Comment puis-je vous aider ?","hero_desc":"Posez vos questions concernant les produits, les tarifs, les commandes et les remboursements. Notre assistant est là pour vous répondre.","available":"Assistant disponible",
+  "suggest_title":"Que souhaitez-vous savoir ?","suggest_desc":"Choisissez un sujet pour commencer votre conversation.","prices":"Tarifs et offres","prices_desc":"Découvrez les prix et les différentes formules.","prices_btn":"Découvrir les tarifs →","prices_prompt":"Quels sont vos tarifs et vos différentes offres ?","delivery":"Livraison","delivery_desc":"Renseignez-vous sur les délais et le suivi.","delivery_btn":"Informations livraison →","delivery_prompt":"Quels sont les délais de livraison ?","products":"Produits et services","products_desc":"Découvrez les produits et services proposés.","products_btn":"Voir les produits →","products_prompt":"Quels sont les produits et services proposés ?","refunds":"Remboursements","refunds_desc":"Consultez les conditions et les démarches.","refunds_btn":"En savoir plus →","refunds_prompt":"Quelles sont les conditions de remboursement ?",
+  "voice_title":"🎙️ Parler avec l'assistant","voice_desc":"Enregistrez votre question. Votre assistant la transcrira et vous répondra vocalement.","record":"Enregistrez votre demande :","send_voice":"🎙️ Envoyer ma demande vocale","transcribing":"🎧 Transcription de votre demande...","no_speech":"Aucune parole détectée. Réessayez.","selected":"Langue sélectionnée :","audio_error":"Une erreur est survenue lors du traitement audio :",
+  "conversation":"💬 Votre conversation","empty_title":"Votre conversation commence ici","empty_desc":"Écrivez une question ou utilisez le microphone pour discuter avec votre assistant.","intents":"🧠 Intentions détectées","sources":"📚 Documents utilisés","chat":"Écrivez votre question ici...","thinking":"🤖 Votre assistant prépare sa réponse...","missing":"L'assistant n'a retourné aucune réponse.","tts_error":"La réponse écrite est disponible, mais la génération audio a échoué :","error":"Une erreur est survenue :","css_error":"Le fichier style.css est introuvable."
+ },
+ "en": {
+  "assistant":"💬 Your assistant","language":"🌍 Conversation language","choose":"Choose your language:","description":"Your intelligent customer service assistant. Quickly get information about the company's products, prices, and services.",
+  "features":"⚡ Features","voice_feature":"🎙️ Speech recognition","nlp":"🧠 Natural language processing","rag":"🔎 RAG document search","generation":"🤖 AI-powered generation","tts":"🔊 Text-to-speech","activity":"📊 Your activity","count":"Messages exchanged","new":"＋ New conversation","footer":"Personal project","developed":"Built with",
+  "hero_label":"YOUR INTELLIGENT ASSISTANT","hero_title":"Hello! How can I help you?","hero_desc":"Ask questions about products, prices, orders, and refunds. Our assistant is here to help.","available":"Assistant available",
+  "suggest_title":"What would you like to know?","suggest_desc":"Choose a topic to start your conversation.","prices":"Prices and plans","prices_desc":"Discover our prices and available plans.","prices_btn":"Explore prices →","prices_prompt":"What are your prices and available plans?","prices_prompt":"What are your prices and available plans?","delivery":"Delivery","delivery_desc":"Find out about delivery times and tracking.","delivery_btn":"Delivery information →","delivery_prompt":"What are your delivery times?","delivery_prompt":"What are your delivery times?","products":"Products and services","products_desc":"Discover the products and services we offer.","products_btn":"View products →","products_prompt":"What products and services do you offer?","products_prompt":"What products and services do you offer?","refunds":"Refunds","refunds_desc":"Check the conditions and how to request a refund.","refunds_btn":"Learn more →","refunds_prompt":"What are your refund conditions?","refunds_prompt":"What are your refund conditions?",
+  "voice_title":"🎙️ Talk to the assistant","voice_desc":"Record your question. Your assistant will transcribe it and reply with a voice response.","record":"Record your request:","send_voice":"🎙️ Send voice request","transcribing":"🎧 Transcribing your request...","no_speech":"No speech detected. Please try again.","selected":"Selected language:","audio_error":"An error occurred while processing the audio:",
+  "conversation":"💬 Your conversation","empty_title":"Your conversation starts here","empty_desc":"Type a question or use the microphone to talk to your assistant.","intents":"🧠 Detected intents","sources":"📚 Sources used","chat":"Type your question here...","thinking":"🤖 Your assistant is preparing an answer...","missing":"The assistant did not return an answer.","tts_error":"Your written answer is available, but audio generation failed:","error":"An error occurred:","css_error":"The style.css file could not be found."
+ }
+}
+def tr(key):
+    return TRANSLATIONS[st.session_state.get("selected_language", "fr")][key]
+
 # --------------------------------------------------
 # CHARGEMENT DU CSS
 # --------------------------------------------------
@@ -52,7 +77,7 @@ def load_css():
     css_path = Path(__file__).parent / "styles" / "style.css"
 
     if not css_path.exists():
-        st.warning("Le fichier style.css est introuvable.")
+        st.warning(tr("css_error"))
         return
 
     with open(css_path, "r", encoding="utf-8") as file:
@@ -64,12 +89,51 @@ def load_css():
     )
 
 
+
 load_css()
+
+# Correction de la visibilité du texte du sélecteur de langue
+st.markdown(
+    """
+    <style>
+    /* Texte et fond du sélecteur Streamlit */
+    div[data-baseweb="select"] > div {
+        background-color: #ffffff !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    div[data-baseweb="select"] *,
+    div[data-baseweb="select"] input {
+        color: #1f2937 !important;
+        -webkit-text-fill-color: #1f2937 !important;
+    }
+
+    /* Options affichées dans la liste déroulante */
+    ul[role="listbox"],
+    ul[role="listbox"] li,
+    ul[role="listbox"] li *,
+    div[data-baseweb="popover"] li,
+    div[data-baseweb="popover"] li * {
+        color: #1f2937 !important;
+        -webkit-text-fill-color: #1f2937 !important;
+        background-color: #ffffff;
+    }
+
+    ul[role="listbox"] li[aria-selected="true"] {
+        background-color: #e8eef9 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 
 # --------------------------------------------------
 # INITIALISATION DE LA SESSION
 # --------------------------------------------------
+
+if "selected_language" not in st.session_state:
+    st.session_state.selected_language = "fr"
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -106,7 +170,7 @@ def process_user_message(user_message, generate_audio=False, language="auto"):
     })
 
     try:
-        with st.spinner("🤖 Votre assistant prépare sa réponse..."):
+        with st.spinner(tr("thinking")):
 
             result = process_text(
                 user_message,
@@ -121,7 +185,7 @@ def process_user_message(user_message, generate_audio=False, language="auto"):
 
         if not answer:
             raise ValueError(
-                "L'assistant n'a retourné aucune réponse."
+                tr("missing")
             )
 
         # Génération audio facultative
@@ -148,8 +212,7 @@ def process_user_message(user_message, generate_audio=False, language="auto"):
 
             except Exception as tts_error:
                 st.warning(
-                    "La réponse écrite est disponible, "
-                    f"mais la génération audio a échoué : {tts_error}"
+                    f"{tr('tts_error')} {tts_error}"
                 )
 
         # Enregistrement de la réponse de l'assistant
@@ -165,7 +228,7 @@ def process_user_message(user_message, generate_audio=False, language="auto"):
         return True
 
     except Exception as error:
-        st.error(f"Une erreur est survenue : {error}")
+        st.error(f"{tr('error')} {error}")
         return False
 
 
@@ -187,13 +250,13 @@ with st.sidebar:
 
     st.markdown("---")
 
-    st.markdown("### 💬 Votre assistant")
+    st.markdown(f"### {tr('assistant')}")
 
     st.markdown("---")
-    st.markdown("### 🌍 Langue de conversation")
+    st.markdown(f"### {tr('language')}")
 
     language_choice = st.selectbox(
-        "Choisissez votre langue :",
+        tr("choose"),
         options=["Français", "English"],
         index=0,
         key="language_choice"
@@ -205,34 +268,32 @@ with st.sidebar:
     st.session_state.selected_language = selected_language
 
     st.markdown(
-        "Votre assistant intelligent dédié au service client. "
-        "Obtenez rapidement des informations sur les produits, "
-        "les tarifs et les services de l'entreprise."
+        tr("description")
     )
 
     st.markdown("---")
 
-    st.markdown("### ⚡ Fonctionnalités")
+    st.markdown(f"### {tr('features')}")
 
-    st.markdown("""
-    <div class="sidebar-feature">🎙️ Reconnaissance vocale</div>
-    <div class="sidebar-feature">🧠 Analyse du langage naturel</div>
-    <div class="sidebar-feature">🔎 Recherche documentaire RAG</div>
-    <div class="sidebar-feature">🤖 Génération intelligente</div>
-    <div class="sidebar-feature">🔊 Synthèse vocale</div>
+    st.markdown(f"""
+    <div class="sidebar-feature">{tr("voice_feature")}</div>
+    <div class="sidebar-feature">{tr("nlp")}</div>
+    <div class="sidebar-feature">{tr("rag")}</div>
+    <div class="sidebar-feature">{tr("generation")}</div>
+    <div class="sidebar-feature">{tr("tts")}</div>
     """, unsafe_allow_html=True)
 
     st.markdown("---")
 
-    st.markdown("### 📊 Votre activité")
+    st.markdown(f"### {tr('activity')}")
 
     st.metric(
-        "Messages échangés",
+        tr("count"),
         len(st.session_state.messages)
     )
 
     if st.button(
-        "＋ Nouvelle conversation",
+        tr("new"),
         use_container_width=True
     ):
         st.session_state.messages = []
@@ -242,12 +303,12 @@ with st.sidebar:
 
     st.markdown("---")
 
-    st.markdown("""
+    st.markdown(f"""
     <div class="sidebar-footer">
-        Développé avec<br>
+        {tr("developed")}<br>
         <strong>Python & Azure AI</strong>
         <br><br>
-        <span>Projet personnel</span>
+        <span>{tr("footer")}</span>
     </div>
     """, unsafe_allow_html=True)
 
@@ -256,19 +317,17 @@ with st.sidebar:
 # BANNIÈRE D'ACCUEIL
 # --------------------------------------------------
 
-st.markdown("""
+st.markdown(f"""
 <div class="hero">
     <div class="hero-content">
-        <div class="hero-label">VOTRE ASSISTANT INTELLIGENT</div>
-        <h1>Bonjour ! Comment puis-je vous aider ?</h1>
+        <div class="hero-label">{tr("hero_label")}</div>
+        <h1>{tr("hero_title")}</h1>
         <p>
-            Posez vos questions concernant les produits, les tarifs,
-            les commandes et les remboursements.
-            Notre assistant est là pour vous répondre.
+            {tr("hero_desc")}
         </p>
         <div class="hero-status">
             <span class="status-dot"></span>
-            Assistant disponible
+            {tr("available")}
         </div>
     </div>
     <div class="hero-icon">🤖</div>
@@ -282,12 +341,10 @@ st.markdown("""
 
 if not st.session_state.messages:
 
-    st.markdown("## Que souhaitez-vous savoir ?")
+    st.markdown(f"## {tr('suggest_title')}")
 
     st.markdown(
-        '<p class="section-description">'
-        'Choisissez un sujet pour commencer votre conversation.'
-        '</p>',
+        f'<p class="section-description">{tr("suggest_desc")}</p>',
         unsafe_allow_html=True
     )
 
@@ -295,81 +352,81 @@ if not st.session_state.messages:
 
     with col1:
 
-        st.markdown("""
+        st.markdown(f"""
         <div class="suggestion-card">
             <div class="suggestion-icon">💰</div>
-            <h3>Tarifs et offres</h3>
-            <p>Découvrez les prix et les différentes formules.</p>
+            <h3>{tr("prices")}</h3>
+            <p>{tr("prices_desc")}</p>
         </div>
         """, unsafe_allow_html=True)
 
         if st.button(
-            "Découvrir les tarifs →",
+            tr("prices_btn"),
             key="suggestion_tarifs",
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont vos tarifs et vos différentes offres ?",
+                tr("prices_prompt"),
                 language=selected_language
             )
 
         st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
 
-        st.markdown("""
+        st.markdown(f"""
         <div class="suggestion-card">
             <div class="suggestion-icon">🚚</div>
-            <h3>Livraison</h3>
-            <p>Renseignez-vous sur les délais et le suivi.</p>
+            <h3>{tr("delivery")}</h3>
+            <p>{tr("delivery_desc")}</p>
         </div>
         """, unsafe_allow_html=True)
 
         if st.button(
-            "Informations livraison →",
+            tr("delivery_btn"),
             key="suggestion_livraison",
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont les délais de livraison ?",
+                tr("delivery_prompt"),
                 language=selected_language
             )
 
     with col2:
 
-        st.markdown("""
+        st.markdown(f"""
         <div class="suggestion-card">
             <div class="suggestion-icon">📦</div>
-            <h3>Produits et services</h3>
-            <p>Découvrez les produits et services proposés.</p>
+            <h3>{tr("products")}</h3>
+            <p>{tr("products_desc")}</p>
         </div>
         """, unsafe_allow_html=True)
 
         if st.button(
-            "Voir les produits →",
+            tr("products_btn"),
             key="suggestion_produits",
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont les produits et services proposés ?",
+                tr("products_prompt"),
                 language=selected_language
             )
 
         st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
 
-        st.markdown("""
+        st.markdown(f"""
         <div class="suggestion-card">
             <div class="suggestion-icon">💳</div>
-            <h3>Remboursements</h3>
-            <p>Consultez les conditions et les démarches.</p>
+            <h3>{tr("refunds")}</h3>
+            <p>{tr("refunds_desc")}</p>
         </div>
         """, unsafe_allow_html=True)
 
         if st.button(
-            "En savoir plus →",
+            tr("refunds_btn"),
             key="suggestion_remboursement",
             use_container_width=True
         ):
             process_user_message(
-                "Quelles sont les conditions de remboursement ?",
+                tr("refunds_prompt"),
                 language=selected_language
             )
 
@@ -380,25 +437,22 @@ if not st.session_state.messages:
 
 st.markdown("---")
 
-st.markdown("## 🎙️ Parler avec l'assistant")
+st.markdown(f"## {tr('voice_title')}")
 
 st.markdown(
-    '<p class="section-description">'
-    'Enregistrez votre question. Votre assistant la transcrira '
-    'et vous répondra vocalement.'
-    '</p>',
+    f'<p class="section-description">{tr("voice_desc")}</p>',
     unsafe_allow_html=True
 )
 
 audio_key = f"audio_input_{st.session_state.audio_widget_version}"
 
 audio_value = st.audio_input(
-    "Enregistrez votre demande :",
+    tr("record"),
     key=audio_key
 )
 
 if st.button(
-    "🎙️ Envoyer ma demande vocale",
+    tr("send_voice"),
     disabled=audio_value is None,
     use_container_width=True
 ):
@@ -414,7 +468,7 @@ if st.button(
             audio_value.getvalue()
         )
 
-        with st.spinner("🎧 Transcription de votre demande..."):
+        with st.spinner(tr("transcribing")):
 
             speech_result = transcribe_audio_with_language(
                 str(AUDIO_INPUT_PATH)
@@ -424,12 +478,12 @@ if st.button(
 
         if not transcription or not transcription.strip():
             st.warning(
-                "Aucune parole détectée. Réessayez."
+                tr("no_speech")
             )
 
         else:
             st.info(
-                f"Langue sélectionnée : "
+                f"{tr('selected')} "
                 f"{'English' if selected_language == 'en' else 'Français'}"
             )
 
@@ -444,7 +498,7 @@ if st.button(
 
     except Exception as error:
         st.error(
-            f"Une erreur est survenue lors du traitement audio : {error}"
+            f"{tr('audio_error')} {error}"
         )
 
 
@@ -454,18 +508,15 @@ if st.button(
 # --------------------------------------------------
 
 st.markdown("---")
-st.markdown("## 💬 Votre conversation")
+st.markdown(f"## {tr('conversation')}")
 
 if not st.session_state.messages:
 
-    st.markdown("""
+    st.markdown(f"""
     <div class="empty-chat">
         <div class="empty-chat-icon">💬</div>
-        <h3>Votre conversation commence ici</h3>
-        <p>
-            Écrivez une question ou utilisez le microphone
-            pour discuter avec votre assistant.
-        </p>
+        <h3>{tr("empty_title")}</h3>
+        <p>{tr("empty_desc")}</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -489,13 +540,13 @@ else:
             # Intentions détectées
             if message.get("intents"):
 
-                with st.expander("🧠 Intentions détectées"):
+                with st.expander(tr("intents")):
                     st.write(message["intents"])
 
             # Documents récupérés par le RAG
             if message.get("sources"):
 
-                with st.expander("📚 Documents utilisés"):
+                with st.expander(tr("sources")):
 
                     for source in message["sources"]:
                         st.write(source)
@@ -515,7 +566,7 @@ else:
 # --------------------------------------------------
 
 user_message = st.chat_input(
-    "Écrivez votre question ici..."
+    tr("chat")
 )
 
 if user_message:
