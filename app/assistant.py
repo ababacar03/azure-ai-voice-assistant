@@ -7,10 +7,49 @@ from app.language.key_phrases import extract_key_phrases
 from app.language.entities import recognize_entities
 
 
+def guess_language(text: str) -> str:
+    """
+    Détection simple pour les réponses sociales.
+    Pour les demandes vocales, on utilisera la langue détectée
+    directement par Azure Speech.
+    """
 
-def get_social_response(intents: list[str]) -> str | None:
+    text = text.lower()
 
-    # Les intentions métier sont prioritaires
+    french_words = {
+        "bonjour", "salut", "merci", "bonsoir", "au revoir",
+        "comment", "pourquoi", "combien", "je", "vous",
+        "votre", "est", "une", "des", "les", "avec",
+        "livraison", "remboursement", "prix", "commande"
+    }
+
+    english_words = {
+        "hello", "hi", "hey", "thanks", "thank", "goodbye",
+        "how", "why", "what", "price", "refund", "delivery",
+        "order", "your", "you", "the", "is", "are", "with",
+        "please", "can", "could"
+    }
+
+    words = set(text.replace("?", " ").replace("!", " ").split())
+
+    french_score = len(words & french_words)
+    english_score = len(words & english_words)
+
+    if english_score > french_score:
+        return "en"
+
+    if french_score > english_score:
+        return "fr"
+
+    # Valeur par défaut pour ton application actuellement francophone.
+    return "fr"
+
+
+def get_social_response(
+    intents: list[str],
+    language: str = "fr"
+) -> str | None:
+
     business_intents = [
         "reclamation",
         "remboursement",
@@ -23,24 +62,54 @@ def get_social_response(intents: list[str]) -> str | None:
     if any(intent in business_intents for intent in intents):
         return None
 
-    # Gestion des interactions sociales simples
-    if "salutation" in intents:
-        return "Bonjour ! Comment puis-je vous aider aujourd'hui ?"
+    responses = {
+        "fr": {
+            "salutation": "Bonjour ! Comment puis-je vous aider aujourd'hui ?",
+            "remerciement": "Avec plaisir ! Je suis là pour vous aider.",
+            "fin_conversation": "Au revoir et à bientôt !"
+        },
+        "en": {
+            "salutation": "Hello! How can I help you today?",
+            "remerciement": "You're welcome! I'm here to help.",
+            "fin_conversation": "Goodbye and see you soon!"
+        }
+    }
 
-    if "remerciement" in intents:
-        return "Avec plaisir ! Je suis là pour vous aider."
+    language_responses = responses.get(language, responses["fr"])
 
-    if "fin_conversation" in intents:
-        return "Au revoir et à bientôt !"
+    for intent in ["salutation", "remerciement", "fin_conversation"]:
+        if intent in intents:
+            return language_responses[intent]
 
     return None
 
 
-
 def process_text(
     transcription: str,
-    conversation_history: list
+    conversation_history: list,
+    language: str = "auto"
 ) -> dict:
+    """
+    Traite un message client en français ou en anglais.
+
+    language :
+        - fr : français
+        - en : anglais
+        - auto : génération dans la langue détectée par le modèle
+    """
+
+    if not transcription or not transcription.strip():
+        raise ValueError("Le message ne peut pas être vide.")
+
+    if language not in ("fr", "en", "auto"):
+        language = "auto"
+
+    # Pour les réponses sociales, on a besoin d'une langue concrète.
+    response_language = (
+        guess_language(transcription)
+        if language == "auto"
+        else language
+    )
 
     # 1. Détection et masquage des données personnelles
     pii_result = detect_pii(transcription)
@@ -78,7 +147,10 @@ def process_text(
         entities = recognize_entities(transcription)
 
     # 4. Génération de la réponse
-    social_response = get_social_response(intents)
+    social_response = get_social_response(
+        intents,
+        language=response_language
+    )
 
     if social_response:
         result = {
@@ -87,12 +159,21 @@ def process_text(
         }
 
     elif "hors_sujet" in intents:
-        result = {
-            "answer": (
+        if response_language == "en":
+            answer = (
+                "Sorry, I am a customer service assistant. "
+                "I can help you with our products, prices, "
+                "orders and refunds."
+            )
+        else:
+            answer = (
                 "Désolé, je suis un assistant dédié à notre service client. "
                 "Je peux vous aider concernant nos produits, nos tarifs, "
                 "les commandes et les remboursements."
-            ),
+            )
+
+        result = {
+            "answer": answer,
             "sources": []
         }
 
@@ -100,7 +181,8 @@ def process_text(
         result = generate_answer(
             texte_securise,
             intents,
-            conversation_history=conversation_history
+            conversation_history=conversation_history,
+            language=language
         )
 
     # 5. Mise à jour de l'historique
@@ -121,5 +203,6 @@ def process_text(
         "pii": pii_result["entities"],
         "sentiment": sentiment,
         "key_phrases": key_phrases,
-        "entities": entities
+        "entities": entities,
+        "language": response_language
     }

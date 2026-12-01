@@ -10,55 +10,58 @@ load_dotenv()
 SPEECH_KEY = os.getenv("AZURE_SPEECH_KEY")
 SPEECH_REGION = os.getenv("AZURE_SPEECH_REGION")
 
+VOICES = {
+    "fr": "fr-FR-DeniseNeural",
+    "en": "en-US-JennyNeural"
+}
+
 
 def text_to_speech(
     text: str,
     output_path: str,
-    voice_name: str = "fr-FR-DeniseNeural"
+    voice_name: str | None = None,
+    language: str = "fr"
 ) -> str:
     """
     Convertit un texte en fichier audio avec Azure AI Speech.
 
-    Args:
-        text: Texte à convertir en audio.
-        output_path: Chemin du fichier audio généré.
-        voice_name: Voix utilisée pour la synthèse.
+    language :
+        - "fr" : voix française
+        - "en" : voix anglaise
 
-    Returns:
-        Chemin du fichier audio généré.
+    voice_name permet de forcer une voix particulière.
     """
 
     if not SPEECH_KEY or not SPEECH_REGION:
         raise ValueError("Configuration Azure Speech manquante.")
 
-    if not text.strip():
+    if not text or not text.strip():
         raise ValueError("Le texte à convertir est vide.")
 
-    # Configuration Azure Speech
     speech_config = speechsdk.SpeechConfig(
         subscription=SPEECH_KEY,
         region=SPEECH_REGION
     )
 
-    # Sélection de la voix
-    speech_config.speech_synthesis_voice_name = voice_name
+    selected_voice = voice_name or VOICES.get(
+        language,
+        VOICES["fr"]
+    )
 
-    # Création du dossier de sortie
+    speech_config.speech_synthesis_voice_name = selected_voice
+
     audio_file = Path(output_path)
     audio_file.parent.mkdir(parents=True, exist_ok=True)
 
-    # Configuration du fichier audio
     audio_config = speechsdk.audio.AudioOutputConfig(
         filename=str(audio_file.resolve())
     )
 
-    # Création du synthétiseur vocal
     synthesizer = speechsdk.SpeechSynthesizer(
         speech_config=speech_config,
         audio_config=audio_config
     )
 
-    # Génération de la voix
     result = synthesizer.speak_text_async(text).get()
 
     if result.reason != speechsdk.ResultReason.SynthesizingAudioCompleted:

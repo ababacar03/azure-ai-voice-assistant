@@ -1,4 +1,3 @@
-
 import sys
 import uuid
 from pathlib import Path
@@ -29,7 +28,7 @@ AUDIO_OUTPUT_DIR = PROJECT_ROOT / "data" / "output"
 # --------------------------------------------------
 
 from app.assistant import process_text
-from app.speech.speech_to_text import transcribe_audio
+from app.speech.speech_to_text import transcribe_audio_with_language
 from app.speech.text_to_speech import text_to_speech
 
 
@@ -86,14 +85,19 @@ if "audio_widget_version" not in st.session_state:
 # TRAITEMENT D'UN MESSAGE
 # --------------------------------------------------
 
-def process_user_message(user_message, generate_audio=False):
+def process_user_message(user_message, generate_audio=False, language="auto"):
     """
     Envoie une question à l'assistant et enregistre
     la question ainsi que la réponse dans la session.
+    La langue peut être détectée automatiquement.
     """
 
     if not user_message or not user_message.strip():
-        return
+        return False
+
+    # La langue choisie dans la sidebar est prioritaire.
+    if language == "auto":
+        language = st.session_state.get("selected_language", "fr")
 
     # Enregistrement de la question utilisateur
     st.session_state.messages.append({
@@ -106,12 +110,14 @@ def process_user_message(user_message, generate_audio=False):
 
             result = process_text(
                 user_message,
-                st.session_state.conversation_history
+                st.session_state.conversation_history,
+                language=language
             )
 
         answer = result.get("answer", "")
         sources = result.get("sources", [])
         intents = result.get("intents", [])
+        response_language = result.get("language", language)
 
         if not answer:
             raise ValueError(
@@ -133,7 +139,8 @@ def process_user_message(user_message, generate_audio=False):
 
                 text_to_speech(
                     answer,
-                    str(output_path)
+                    str(output_path),
+                    language=response_language
                 )
 
                 if output_path.exists():
@@ -151,6 +158,7 @@ def process_user_message(user_message, generate_audio=False):
             "content": answer,
             "sources": sources,
             "intents": intents,
+            "language": response_language,
             "audio_path": audio_path
         })
 
@@ -180,6 +188,21 @@ with st.sidebar:
     st.markdown("---")
 
     st.markdown("### 💬 Votre assistant")
+
+    st.markdown("---")
+    st.markdown("### 🌍 Langue de conversation")
+
+    language_choice = st.selectbox(
+        "Choisissez votre langue :",
+        options=["Français", "English"],
+        index=0,
+        key="language_choice"
+    )
+
+    selected_language = (
+        "fr" if language_choice == "Français" else "en"
+    )
+    st.session_state.selected_language = selected_language
 
     st.markdown(
         "Votre assistant intelligent dédié au service client. "
@@ -286,7 +309,8 @@ if not st.session_state.messages:
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont vos tarifs et vos différentes offres ?"
+                "Quels sont vos tarifs et vos différentes offres ?",
+                language=selected_language
             )
 
         st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
@@ -305,7 +329,8 @@ if not st.session_state.messages:
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont les délais de livraison ?"
+                "Quels sont les délais de livraison ?",
+                language=selected_language
             )
 
     with col2:
@@ -324,7 +349,8 @@ if not st.session_state.messages:
             use_container_width=True
         ):
             process_user_message(
-                "Quels sont les produits et services proposés ?"
+                "Quels sont les produits et services proposés ?",
+                language=selected_language
             )
 
         st.markdown("<div class='card-space'></div>", unsafe_allow_html=True)
@@ -343,7 +369,8 @@ if not st.session_state.messages:
             use_container_width=True
         ):
             process_user_message(
-                "Quelles sont les conditions de remboursement ?"
+                "Quelles sont les conditions de remboursement ?",
+                language=selected_language
             )
 
 
@@ -389,9 +416,11 @@ if st.button(
 
         with st.spinner("🎧 Transcription de votre demande..."):
 
-            transcription = transcribe_audio(
+            speech_result = transcribe_audio_with_language(
                 str(AUDIO_INPUT_PATH)
             )
+
+        transcription = speech_result["text"]
 
         if not transcription or not transcription.strip():
             st.warning(
@@ -399,9 +428,15 @@ if st.button(
             )
 
         else:
+            st.info(
+                f"Langue sélectionnée : "
+                f"{'English' if selected_language == 'en' else 'Français'}"
+            )
+
             process_user_message(
                 transcription,
-                generate_audio=True
+                generate_audio=True,
+                language=selected_language
             )
 
         # Préparation d'un nouvel enregistrement
@@ -485,7 +520,10 @@ user_message = st.chat_input(
 
 if user_message:
 
-    process_user_message(user_message)
+    process_user_message(
+        user_message,
+        language=selected_language
+    )
 
     # Relance l'interface pour afficher la nouvelle réponse
     st.rerun()

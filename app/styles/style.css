@@ -364,3 +364,45 @@ hr {
         min-height: 130px;
     }
 }
+
+/* =========================================
+   10. CORRECTION DU SÉLECTEUR DE LANGUE
+========================================= */
+
+/* Fond du sélecteur dans la sidebar */
+[data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+}
+
+/* Texte de la langue sélectionnée */
+[data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] *,
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input {
+    color: #17243D !important;
+    -webkit-text-fill-color: #17243D !important;
+}
+
+/* Icône de la liste déroulante */
+[data-testid="stSidebar"] [data-testid="stSelectbox"] svg {
+    fill: #17243D !important;
+}
+
+/* Menu déroulant */
+div[data-baseweb="popover"] {
+    background-color: #FFFFFF !important;
+}
+
+div[data-baseweb="popover"] [role="option"],
+div[data-baseweb="popover"] [role="option"] * {
+    color: #17243D !important;
+    -webkit-text-fill-color: #17243D !important;
+}
+
+/* Survol et sélection */
+div[data-baseweb="popover"] [role="option"]:hover,
+div[data-baseweb="popover"] [aria-selected="true"] {
+    background-color: #E8EEF9 !important;
+}
+
+
+

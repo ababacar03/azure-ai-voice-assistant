@@ -1,5 +1,4 @@
 
-import os
 import json
 from pathlib import Path
 
@@ -13,14 +12,61 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
 
+def get_language_instruction(language: str) -> str:
+    """Construit les consignes linguistiques de l'assistant."""
+
+    if language == "en":
+        return (
+            "You are a professional customer service assistant. "
+            "Always answer in English. Use clear, natural and polite English. "
+            "Do not switch to French unless the customer explicitly asks you to."
+        )
+
+    if language == "fr":
+        return (
+            "Tu es un assistant professionnel de service client. "
+            "Réponds toujours en français, de manière claire, naturelle et polie."
+        )
+
+    return (
+        "You are a professional multilingual customer service assistant. "
+        "Identify the language used in the customer's latest question and "
+        "always answer in that same language. "
+        "If the customer writes in French, answer in French. "
+        "If the customer writes in English, answer in English. "
+        "Do not switch languages unless the customer asks you to."
+    )
+
+
+def get_fallback_message(language: str) -> str:
+    """Retourne un message d'absence d'information dans la bonne langue."""
+
+    if language == "en":
+        return (
+            "I don't have enough information in my documentation "
+            "to answer your question."
+        )
+
+    return (
+        "Je ne dispose pas d'informations suffisantes "
+        "dans ma base documentaire pour répondre à votre question."
+    )
+
+
 def generate_answer(
     question: str,
     intent: str | list[str] = "autre",
-    conversation_history: list[dict] | None = None
+    conversation_history: list[dict] | None = None,
+    language: str = "auto"
 ) -> dict:
     """
     Recherche les documents et génère une réponse
-    en tenant compte de l'intention du client.
+    en tenant compte de l'intention et de la langue du client.
+
+    language :
+        - "fr" : réponse en français
+        - "en" : réponse en anglais
+        - "auto" : détection de la langue par le modèle
     """
 
     endpoint = get_required_setting("AZURE_OPENAI_ENDPOINT")
@@ -28,6 +74,9 @@ def generate_answer(
 
     if not question or not question.strip():
         raise ValueError("La question ne peut pas être vide.")
+
+    if language not in ("fr", "en", "auto"):
+        language = "auto"
 
     token_provider = get_azure_token_provider()
 
@@ -39,12 +88,8 @@ def generate_answer(
     if isinstance(intent, str):
         intents = [intent]
     else:
-        intents = intent
+        intents = intent or ["autre"]
 
-    if not intents:
-        intents = ["autre"]
-
-    # Préparation de l'historique de conversation
     if conversation_history is None:
         conversation_history = []
 
@@ -55,7 +100,6 @@ def generate_answer(
         for message in recent_history
     )
 
-    # La recherche tient compte du contexte précédent
     search_query = question
 
     if history_context:
@@ -73,21 +117,16 @@ def generate_answer(
 
     if not documents:
         return {
-            "answer": (
-                "Je ne dispose pas d'informations suffisantes "
-                "dans ma base documentaire pour répondre à votre question."
-            ),
+            "answer": get_fallback_message(language),
             "sources": []
         }
 
-    # 2. Préparation du contexte documentaire
     context = "\n\n".join(
         f"Nom du fichier : {doc['file_name']}\n"
         f"Contenu : {doc['content']}"
         for doc in documents
     )
 
-    # 3. Consignes adaptées à l'intention
     intent_instructions = {
         "remboursement": "Le client souhaite obtenir des informations sur un remboursement.",
         "suivi_livraison": "Le client souhaite obtenir des informations sur sa livraison ou sa commande.",
@@ -108,12 +147,10 @@ def generate_answer(
         for current_intent in intents
     )
 
-    # 4. Génération de la réponse avec GPT-5
     response = client.responses.create(
         model=deployment,
         instructions=(
-            "Tu es un assistant de service client. "
-            "Tu dois répondre en français, de manière claire et naturelle.\n\n"
+            f"{get_language_instruction(language)}\n\n"
             f"Intentions détectées : {', '.join(intents)}\n"
             f"Contexte de l'intention : {intent_context}\n\n"
             "Consignes :\n"
@@ -122,14 +159,16 @@ def generate_answer(
             "- Une simple proximité de thème ne suffit pas.\n"
             "- N'invente aucune information.\n"
             "- Adapte ton ton à l'intention du client.\n"
-            "- Si aucune information ne permet de répondre, "
-            "indique que tu ne disposes pas d'informations suffisantes "
-            "et retourne une liste de sources vide.\n"
+            "- Si les documents ne permettent pas de répondre, indique-le "
+            "dans la langue du client et retourne une liste de sources vide.\n"
             "- Retourne uniquement les noms exacts des fichiers utilisés.\n"
             "- Tiens compte de l'historique pour comprendre les questions de suivi.\n"
             "- Réponds en priorité à la question actuelle du client.\n"
             "- Les réponses précédentes ne remplacent jamais les documents "
             "fournis comme source d'information.\n"
+            "- Les documents peuvent être rédigés dans une autre langue : "
+            "tu peux les comprendre et traduire les informations utiles "
+            "dans la langue du client, sans modifier leur sens.\n"
         ),
         input=f"""
 Historique de la conversation :
@@ -149,14 +188,10 @@ Documents disponibles :
                 "schema": {
                     "type": "object",
                     "properties": {
-                        "answer": {
-                            "type": "string"
-                        },
+                        "answer": {"type": "string"},
                         "sources": {
                             "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
+                            "items": {"type": "string"}
                         }
                     },
                     "required": ["answer", "sources"],
@@ -166,10 +201,8 @@ Documents disponibles :
         }
     )
 
-    # 5. Récupération du résultat JSON
     result = json.loads(response.output_text)
 
-    # 6. Vérification des sources retournées
     available_sources = {
         doc["file_name"] for doc in documents
     }
@@ -181,10 +214,7 @@ Documents disponibles :
 
     if not sources:
         return {
-            "answer": (
-                "Je ne dispose pas d'informations suffisantes "
-                "dans ma base documentaire pour répondre à votre question."
-            ),
+            "answer": get_fallback_message(language),
             "sources": []
         }
 
