@@ -5,16 +5,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
+from app.config import get_azure_token_provider, get_required_setting
 from app.rag.search import hybrid_search_documents
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
-
-ENDPOINT = os.getenv("AZURE_OPENAI_ENDPOINT")
-DEPLOYMENT = os.getenv("AZURE_OPENAI_DEPLOYMENT")
-
 
 
 def generate_answer(
@@ -26,20 +22,20 @@ def generate_answer(
     Recherche les documents et génère une réponse
     en tenant compte de l'intention du client.
     """
-    if not ENDPOINT or not DEPLOYMENT:
-        raise ValueError("Configuration Azure OpenAI manquante.")
-    
+
+    endpoint = get_required_setting("AZURE_OPENAI_ENDPOINT")
+    deployment = get_required_setting("AZURE_OPENAI_DEPLOYMENT")
+
     if not question or not question.strip():
         raise ValueError("La question ne peut pas être vide.")
-    token_provider = get_bearer_token_provider(
-    DefaultAzureCredential(),
-    "https://ai.azure.com/.default"
-    )
+
+    token_provider = get_azure_token_provider()
 
     client = OpenAI(
-        base_url=ENDPOINT,
+        base_url=endpoint,
         api_key=token_provider
     )
+
     if isinstance(intent, str):
         intents = [intent]
     else:
@@ -47,7 +43,8 @@ def generate_answer(
 
     if not intents:
         intents = ["autre"]
-            # Préparation de l'historique de conversation
+
+    # Préparation de l'historique de conversation
     if conversation_history is None:
         conversation_history = []
 
@@ -57,6 +54,7 @@ def generate_answer(
         f"{message['role']}: {message['content']}"
         for message in recent_history
     )
+
     # La recherche tient compte du contexte précédent
     search_query = question
 
@@ -112,7 +110,7 @@ def generate_answer(
 
     # 4. Génération de la réponse avec GPT-5
     response = client.responses.create(
-        model=DEPLOYMENT,
+        model=deployment,
         instructions=(
             "Tu es un assistant de service client. "
             "Tu dois répondre en français, de manière claire et naturelle.\n\n"
@@ -133,7 +131,7 @@ def generate_answer(
             "- Les réponses précédentes ne remplacent jamais les documents "
             "fournis comme source d'information.\n"
         ),
-input=f"""
+        input=f"""
 Historique de la conversation :
 {history_context if history_context else "Aucun échange précédent."}
 
